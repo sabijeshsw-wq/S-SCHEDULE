@@ -453,7 +453,190 @@ form{padding:20px 22px}
 /* Consistent colleague group mark */
 @media screen {
   #choiceScreen .colleague-group-icon svg{display:block;width:29px;height:29px;fill:currentColor}
-}</style>
+}
+
+/* Mobile browser refinements: override desktop-oriented sizing above. */
+@media screen and (max-width:650px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{min-width:320px;overflow-x:hidden}
+  .app{width:100%;max-width:none;padding:16px 12px calc(28px + env(safe-area-inset-bottom))}
+  .topbar{gap:10px;margin-bottom:22px}
+  .brand{min-width:0;gap:9px}
+  .brand h1{font-size:17px}
+  .brand p{font-size:11px}
+  .logo{width:38px;height:38px;flex:none}
+  .top-actions{gap:6px}
+  .top-actions .btn{padding:9px 10px}
+  .heading{gap:12px;margin-bottom:16px}
+  .heading h2{font-size:23px}
+  .stats{gap:7px}
+  .stat{padding:9px 10px;border-radius:11px}
+  .stat strong{font-size:17px}
+  .layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  .calendar-panel{min-width:0;padding:12px 9px;border-radius:16px}
+  .cal-toolbar{gap:10px;margin-bottom:13px}
+  .month-nav{width:100%;justify-content:space-between;gap:6px}
+  .month-nav h3{min-width:0;flex:1;text-align:center;white-space:nowrap;font-size:15px}
+  .nav-buttons{gap:4px}
+  .nav-buttons .btn{min-width:40px;min-height:40px;padding:8px}
+  .toolbar-right{gap:7px}
+  .toolbar-right .btn{min-height:42px}
+  .toolbar-right select{min-width:0;max-width:58%;font-size:12px}
+  .calendar{gap:4px;padding:4px;border-radius:14px}
+  .weekday{min-width:0;padding:8px 0;border-radius:7px;font-size:10px;letter-spacing:0}
+  .day{min-width:0;min-height:68px;padding:5px 2px;border-radius:8px;gap:3px}
+  #calendar .day .date-num{width:23px;height:23px;font-size:12px;border-radius:7px}
+  .day-head{justify-content:center}
+  .count{top:auto;left:auto;transform:none;position:static;display:inline-grid;width:18px;height:18px;margin:0 auto;padding:0;border-width:1px;font-size:10px}
+  .day-events{display:none}
+  .day.appointment-day:not(.past)::after{bottom:4px;width:4px;height:4px}
+  .side{padding:15px;border-radius:16px}
+  .side-head{gap:6px}
+  .appt{padding:12px}
+  .appt-meta{flex-wrap:wrap;gap:6px 10px}
+  .appt-detail{gap:6px;overflow-wrap:anywhere}
+  .appt-detail strong{min-width:64px}
+  .schedule-search{margin:-4px 0 16px}
+  .search-box input{font-size:16px}
+  .search-results{max-height:min(50vh,360px)}
+  .employee-admin-panel{padding:15px;border-radius:16px}
+  .employee-create-grid,.employee-manage-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .employee-management-actions{grid-column:auto}
+  .employee-management-actions .btn{flex:1;min-height:42px}
+  .push-recipient-list{grid-template-columns:minmax(0,1fr)}
+  .push-recipient-option{min-height:44px}
+  .auth-wrap{min-height:100svh;padding:16px 12px calc(16px + env(safe-area-inset-bottom))}
+  .auth-card{padding:22px 18px;border-radius:17px}
+  .modal-backdrop{align-items:flex-end;padding:0}
+  .modal{width:100%;max-height:min(92svh,760px);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);overscroll-behavior:contain}
+  .modal-head{padding:15px 17px}
+  form{padding:16px 17px}
+  .form-grid{gap:11px}
+  .field input,.field select,.field textarea{min-height:44px;font-size:16px}
+  .field textarea{min-height:76px}
+  .form-actions{position:sticky;bottom:calc(-1 * env(safe-area-inset-bottom));padding:10px 0 max(8px,env(safe-area-inset-bottom));background:#fcfdff}
+  .form-actions .btn{min-height:44px;flex:1}
+  .close{width:40px;height:40px}
+  .toast{bottom:calc(12px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 24px);text-align:center}
+}
+@media screen and (max-width:380px){
+  .app{padding-right:9px;padding-left:9px}
+  .calendar-panel{padding-right:6px;padding-left:6px}
+  .calendar{gap:3px;padding:3px}
+  .day{min-height:60px;padding:4px 1px}
+  .weekday{font-size:9px}
+  .month-nav h3{font-size:14px}
+  .stats{gap:5px}
+  .stat{padding:8px 7px}
+  .stat span{font-size:10px}
+}
+
+/* Align the full mobile dashboard to one consistent column rhythm. */
+@media screen and (max-width:650px){
+  .app{padding-left:14px;padding-right:14px}
+  .topbar{align-items:center;margin-bottom:20px}
+  .top-actions{margin-left:auto}
+  .top-actions #signOutBtn{min-height:40px;padding:8px 12px;border-radius:10px}
+  .schedule-search{margin:0 0 20px}
+  .schedule-search label{margin-bottom:8px;font-size:12px}
+  .search-box{min-height:48px;padding:0 13px;border-radius:12px}
+  .heading{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 16px}
+  .heading>div:first-child{min-width:0}
+  .heading h2{font-size:22px;line-height:1.2;letter-spacing:-.5px}
+  .heading p{margin-top:5px;font-size:12px;line-height:1.45}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;align-items:stretch}
+  .stat{display:flex;min-width:0;min-height:70px;flex-direction:column;justify-content:center;gap:5px;padding:10px;border-radius:12px}
+  .stat span{font-size:10px;line-height:1.25}
+  .stat strong{font-size:20px;line-height:1}
+  #globalAddAppointment{grid-column:1/-1;min-height:46px;width:100%;border-radius:12px}
+  .layout{gap:14px}
+  .calendar-panel{padding:12px;border-radius:16px}
+  .side{padding:16px;border-radius:16px}
+  .side-head{align-items:center;margin-bottom:13px}
+  .side-head h3{font-size:16px}
+  .appointment-list{gap:10px}
+  .appt{padding:13px;border-radius:12px}
+  .appt-top{align-items:flex-start}
+  .appt-time{line-height:1.5}
+  .appt h4{font-size:14px;line-height:1.35}
+  .appt p{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+  .appt-meta{font-size:11px;line-height:1.4}
+  .appt-detail{font-size:12px;line-height:1.45}
+  .appt-detail strong{flex:0 0 66px}
+  .appt .btn{min-height:38px}
+}
+@media screen and (max-width:380px){
+  .app{padding-left:10px;padding-right:10px}
+  .stats{gap:6px}
+  .stat{padding:9px 7px}
+  .stat span{font-size:9px}
+  .stat strong{font-size:18px}
+}
+@media screen and (max-width:650px){
+  .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+  .brand{min-width:0;gap:8px}
+  .brand>div:last-child{min-width:0}
+  .brand h1{font-size:16px;white-space:nowrap;letter-spacing:-.35px}
+  .brand p{font-size:10px;white-space:nowrap}
+  .top-actions{min-width:0;gap:6px}
+  .user-chip{display:flex;min-width:0;max-width:clamp(92px,32vw,160px);gap:5px;padding:5px 7px;font-size:10px}
+  .user-chip #userEmail{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-chip .avatar{width:22px;height:22px;flex:none;font-size:10px}
+  .top-actions #signOutBtn{flex:none;min-height:36px;padding:7px 9px;font-size:11px}
+  #calendar .day{display:grid;grid-template-rows:23px 1fr;justify-items:center;align-content:center;position:relative;min-height:68px;padding:5px 1px;gap:2px}
+  #calendar .day-head{display:flex;width:100%;height:23px;justify-content:center;align-items:center}
+  #calendar .day .date-num{width:23px;height:23px;line-height:1}
+  #calendar .day .count{position:static;top:auto;left:auto;transform:none;display:grid;place-items:center;align-self:center;justify-self:center;width:21px;height:21px;margin:0;padding:0;border:0;border-radius:50%;font-size:11px;line-height:1;font-weight:800;box-shadow:none;z-index:1}
+  #calendar .day.appointment-day:not(.past)::after{display:none}
+}
+@media screen and (max-width:380px){
+  .user-chip{max-width:27vw}
+  .top-actions{gap:4px}
+  .top-actions #signOutBtn{padding:7px;font-size:10px}
+  #calendar .day{min-height:62px;grid-template-rows:21px 1fr}
+  #calendar .day .date-num{width:21px;height:21px;font-size:11px}
+  #calendar .day .count{width:19px;height:19px;font-size:10px}
+}
+@media screen and (max-width:650px){
+  .topbar{grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
+  .topbar>.brand{align-self:start}
+  .top-actions{display:flex;width:100%;min-width:0;justify-content:flex-end;align-items:center;gap:6px}
+  .top-actions .user-chip{margin-right:auto;max-width:none;flex:1 1 auto;width:1px;min-height:38px;border-radius:10px;justify-content:flex-start}
+  .top-actions #pushNotificationsBtn{flex:0 1 auto;min-width:0;max-width:44%;min-height:38px;padding:7px 8px;font-size:10px;line-height:1.15;white-space:normal}
+  .top-actions #signOutBtn{flex:none;min-height:38px;padding:7px 10px;white-space:nowrap}
+  #calendar .day.appointment-day:not(.past)::after{display:block;bottom:4px;width:4px;height:4px}
+}
+@media screen and (max-width:380px){
+  .topbar{gap:8px}
+  .top-actions{gap:4px}
+  .top-actions .user-chip{padding:4px 6px}
+  .top-actions #pushNotificationsBtn{max-width:40%;padding:6px;font-size:9px}
+  .top-actions #signOutBtn{padding:7px 8px;font-size:10px}
+}
+@media screen and (max-width:650px){
+  .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:6px 8px}
+  .topbar>.brand{grid-column:1;grid-row:1;min-width:0}
+  .top-actions{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:38px 38px;align-items:center;gap:5px 6px;margin:0}
+  .top-actions .user-chip{grid-column:1;grid-row:1;justify-self:end;flex:0 1 auto;width:auto;max-width:36vw;min-height:34px;margin:0;justify-content:center}
+  .top-actions #signOutBtn{grid-column:2;grid-row:1;min-height:38px;padding:7px 9px}
+  .top-actions #pushNotificationsBtn{grid-column:1/-1;grid-row:2;justify-self:end;width:auto;max-width:100%;min-height:36px;white-space:nowrap}
+  #calendar .day{display:block;position:relative;min-height:68px;padding:0}
+  #calendar .day-head{position:static;inset:auto;display:flex;width:100%;height:26px;padding:0 5px 0;justify-content:flex-end;align-items:flex-start;z-index:2}
+  #calendar .day .date-num{display:grid;width:23px;height:23px;flex:0 0 23px;place-items:center;padding:0;font-size:12px;line-height:23px;border-radius:7px}
+  #calendar .day .count{position:absolute!important;top:auto!important;left:50%!important;right:auto!important;bottom:7px!important;transform:translateX(-50%)!important;display:grid!important;place-items:center;width:21px!important;height:21px!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;font-size:11px!important;line-height:21px!important;font-weight:800!important;background:#d81b75!important;color:#fff!important;box-shadow:none!important;z-index:3!important}
+  #calendar .day.appointment-day:not(.past)::after{display:block;bottom:7px;width:6px;height:6px;z-index:3}
+  #calendar .day.appointment-day:has(.count)::after{display:none}
+}
+/* Size each mobile calendar cell from the available viewport width. */
+@media screen and (max-width:650px){
+  #calendar{--mobile-cell-height:clamp(56px,17vw,76px);--mobile-date-inset:clamp(2px,1.1vw,6px)}
+  #calendar .day{height:var(--mobile-cell-height);min-height:var(--mobile-cell-height);padding:0;overflow:hidden}
+  #calendar .day-head{height:clamp(23px,7vw,29px);padding:0 calc(var(--mobile-date-inset) + 2px) 0 var(--mobile-date-inset)}
+  #calendar .day .date-num{width:clamp(20px,6vw,24px);height:clamp(20px,6vw,24px);flex-basis:clamp(20px,6vw,24px);font-size:clamp(11px,3.2vw,13px);line-height:1}
+  #calendar .day .count{bottom:clamp(5px,1.8vw,9px)!important;font-size:clamp(10px,3vw,12px)!important}
+  #calendar .day.appointment-day:not(.past):not(:has(.count))::after{bottom:clamp(7px,2.2vw,10px);width:clamp(5px,1.7vw,7px);height:clamp(5px,1.7vw,7px)}
+}
+</style>
 </head>
 <body>
 <div class="auth-wrap" id="choiceScreen">
@@ -790,12 +973,15 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
       if(!selectedByAdmin&&!subscription){button.style.display='none';return;}
       button.style.display='';
       if(!pushOriginSupported()||!window.isSecureContext||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
-        button.disabled=true;button.textContent='Notifications unavailable';return;
+        button.disabled=true;button.textContent='Notifications unavailable';
+        button.title=pushOriginSupported()?'Notifications are not supported in this browser.':'Notifications require opening Smart Schedule from its secure website.';
+        return;
       }
       if(Notification.permission==='denied'&&!subscription){
         button.disabled=true;button.textContent='Notifications blocked';return;
       }
       button.disabled=false;
+      button.removeAttribute('title');
       button.textContent=subscription?'Disable notifications':administrator?'Enable notifications':'Allow notifications';
     }catch{
       button.style.display=administrator?'':'none';
@@ -1524,25 +1710,3 @@ $('prevMonth').onclick=()=>shiftCalendar(-1);
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
