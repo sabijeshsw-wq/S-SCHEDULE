@@ -180,7 +180,7 @@ form{padding:20px 22px}
 .employee-push-management h4{margin:0 0 5px;font-size:14px}
 .employee-push-management p{margin:0 0 12px;color:var(--muted);font-size:12px}
 .push-recipient-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
-.push-recipient-option{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.push-recipient-option{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}.push-access-choice{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink);cursor:pointer}.push-access-choice input{width:15px;height:15px;margin:0;accent-color:var(--primary)}
 .push-recipient-option input{margin:2px 0 0;accent-color:var(--primary)}
 .push-recipient-option span{display:grid;gap:3px;font-size:12px}
 .push-recipient-option small{color:var(--muted);font-size:10px;line-height:1.3}
@@ -637,7 +637,7 @@ form{padding:20px 22px}
   #calendar .day.appointment-day:not(.past):not(:has(.count))::after{bottom:clamp(7px,2.2vw,10px);width:clamp(5px,1.7vw,7px);height:clamp(5px,1.7vw,7px)}
 }
 
-#sessionAvailabilityField[hidden]{display:none!important}.session-availability-management{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.session-availability-management h4{font-size:14px;margin:0 0 5px}.session-availability-management p{font-size:12px;color:var(--muted);margin:0 0 10px}.session-availability-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.session-availability-actions small{font-size:11px;color:var(--muted)}.session-availability-actions span{font-size:11px;color:var(--muted)}.session-availability-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px}.session-availability-option{display:flex!important;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}.session-availability-option input{width:16px!important;height:16px;margin:0;accent-color:var(--primary)}.session-availability-option span{font-size:12px}
+#sessionAvailabilityField[hidden],[data-admin-only][hidden]{display:none!important}.session-availability-management{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.session-availability-management h4{font-size:14px;margin:0 0 5px}.session-availability-management p{font-size:12px;color:var(--muted);margin:0 0 10px}.session-availability-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.session-availability-actions small{font-size:11px;color:var(--muted)}.session-availability-actions span{font-size:11px;color:var(--muted)}.session-availability-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px}.session-availability-option{display:flex!important;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}.session-availability-option input{width:16px!important;height:16px;margin:0;accent-color:var(--primary)}.session-availability-option span{font-size:12px}
 </style>
 </head>
 <body>
@@ -706,9 +706,9 @@ form{padding:20px 22px}
   </section>
 
   <section class="employee-admin-panel" id="employeeAdminPanel">
-    <h3>Colleague account management</h3>
-    <p>Create login details for your colleagues. Only the administrator can access this section.</p>
-    <form id="createEmployeeForm">
+    <h3 id="employeeAdminPanelTitle">Colleague account management</h3>
+    <p id="employeeAdminPanelDescription">Create login details for your colleagues. Only the administrator can access this section.</p>
+    <form id="createEmployeeForm" data-admin-only>
       <div class="employee-create-grid">
         <div class="field"><label for="newEmployeeName">Colleague name</label><input id="newEmployeeName" required maxlength="60" placeholder="e.g. Ahmed"></div>
         <div class="field"><label for="newEmployeeUsername">Username</label><input id="newEmployeeUsername" required minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]{3,30}" autocapitalize="none" placeholder="e.g. ahmed"></div>
@@ -716,8 +716,8 @@ form{padding:20px 22px}
         <button class="btn primary" id="createEmployeeBtn" type="submit">＋ Create colleague</button>
       </div>
     </form>
-    <div class="employee-admin-message" id="employeeAdminMessage" aria-live="polite"></div>
-    <div class="employee-user-management">
+    <div class="employee-admin-message" id="employeeAdminMessage" aria-live="polite" data-admin-only></div>
+    <div class="employee-user-management" data-admin-only>
       <h4>Manage colleague access</h4>
       <p>Reset a forgotten PIN without deleting the colleague or their appointment history. Deletion is blocked when the account has appointments.</p>
       <div class="employee-manage-grid">
@@ -732,14 +732,22 @@ form{padding:20px 22px}
       <div class="employee-admin-message" id="employeeManagementMessage" aria-live="polite"></div>
     </div>
     <div class="employee-push-management">
-      <h4>Appointment notifications</h4>
-      <p>Administrators receive alerts by default. Select colleagues who should also receive new appointment alerts. Each selected colleague must enable browser notifications on their own device.</p>
-      <div class="push-recipient-list" id="pushRecipientList"><span class="employee-admin-message">Loading colleagues…</span></div>
-      <div class="employee-management-actions" style="margin-top:11px"><button type="button" class="btn primary" id="savePushRecipientsBtn">Save employee recipients</button></div>
-      <div class="employee-admin-message" id="pushRecipientMessage" aria-live="polite"></div>
-      <div class="session-availability-management" id="sessionAvailabilityField" hidden><h4>Appointment session availability</h4><p>Checked means available on this date. Uncheck a session to block it for everyone on this date. A session already booked on the selected date appears unchecked and disabled.</p><div id="sessionAvailabilityControls" class="session-availability-controls"></div><div class="session-availability-actions"><button type="button" class="btn" id="makeAllSessionsAvailableBtn">Make all sessions available for this date</button><small>Only changes availability for the selected date. Existing bookings remain unavailable that day.</small><span id="sessionAvailabilityMessage" aria-live="polite"></span></div></div>
-    </div>
-  </section>
+  <h4>Appointment notifications</h4>
+  <p id="pushManagementDescription">Administrators receive alerts by default. Set appointment alert recipients and session availability access separately. Selected colleagues must enable browser notifications on their own device to receive alerts.</p>
+  <div id="pushRecipientAdminControls" data-admin-only>
+    <div class="push-recipient-list" id="pushRecipientList"><span class="employee-admin-message">Loading colleagues…</span></div>
+    <div class="employee-management-actions" style="margin-top:11px"><button type="button" class="btn primary" id="savePushRecipientsBtn">Save notification and access settings</button></div>
+    <div class="employee-admin-message" id="pushRecipientMessage" aria-live="polite"></div>
+  </div>
+  <div class="session-availability-management" id="sessionAvailabilityField" hidden>
+    <h4>Appointment session availability</h4>
+    <p>Checked means available on this date. Uncheck a session to block it for everyone on this date. A session already booked on the selected date appears unchecked and disabled.</p>
+    <div id="sessionAvailabilityControls" class="session-availability-controls"></div>
+    <div class="session-availability-actions"><button type="button" class="btn" id="makeAllSessionsAvailableBtn">Make all sessions available for this date</button><small>Only changes availability for the selected date. Existing bookings remain unavailable that day.</small><span id="sessionAvailabilityMessage" aria-live="polite"></span></div>
+  </div>
+</div>
+</section>
+
 
   <section class="heading">
     <div><h2>Appointment calendar</h2><p>Plan, organize and track your measurement appointments.</p></div>
@@ -843,6 +851,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
   const sessionAvailabilityLoadedDates=new Set();
   const sessionAvailabilityRequests=new Map();
   let sessionAvailabilityChannel=null;
+  let sessionAvailabilityAccess=false;
   const SESSION_SLOTS=[
     {number:1,start:'08:00',end:'11:00'},
     {number:2,start:'09:30',end:'12:30'},
@@ -891,6 +900,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
   }
   function showApp(user){
     currentUser=user;
+    sessionAvailabilityAccess=isAdmin(user);
     $('authScreen').style.display='none';
     $('choiceScreen').style.display='none';
     $('appRoot').style.display='block';
@@ -899,6 +909,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
     $('userAvatar').textContent=employeeName.charAt(0).toUpperCase();
     $('employeeAdminPanel').style.display=isAdmin(user)?'block':'none';
     if(isAdmin(user)){loadManagedEmployees();loadPushRecipients();}
+    loadSessionAvailabilityAccess();
     updatePushNotificationButton();
     loadAppointments();
     loadSessionAvailability();
@@ -906,6 +917,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
   }
   function showLogin(){
     currentUser=null;
+    sessionAvailabilityAccess=false;
     savedSession=null;
     $('appRoot').style.display='none';
     $('authScreen').style.display='none';
@@ -1083,41 +1095,53 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
     return data;
   }
   async function loadPushRecipients(){
-    const list=$('pushRecipientList');
-    const message=$('pushRecipientMessage');
-    const saveButton=$('savePushRecipientsBtn');
-    list.textContent='Loading colleagues…';saveButton.disabled=true;
+    const list=$('pushRecipientList'),message=$('pushRecipientMessage'),saveButton=$('savePushRecipientsBtn');list.textContent='Loading colleagues…';saveButton.disabled=true;
     try{
       const data=await invokePushFunction('list-employees');
-      list.replaceChildren();
+      const {data:accessRows,error:accessError}=await supabase.from('session_availability_access').select('user_id').eq('can_manage',true);if(accessError)throw accessError;
+      const accessIds=new Set((accessRows||[]).map(row=>String(row.user_id)));list.replaceChildren();
       if(!(data.employees||[]).length){list.textContent='No active colleague accounts found.';return;}
       data.employees.forEach(employee=>{
-        const label=document.createElement('label');label.className='push-recipient-option';
-        const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=employee.user_id;checkbox.checked=Boolean(employee.selected);
-        const text=document.createElement('span');
-        const name=document.createElement('strong');name.textContent=employee.username+(employee.display_name?` — ${employee.display_name}`:'');
-        const status=document.createElement('small');status.textContent=employee.browser_enabled?'Browser notifications enabled':'Needs to enable notifications in their browser';
-        text.append(name,status);label.append(checkbox,text);list.appendChild(label);
+        const item=document.createElement('div');item.className='push-recipient-option';
+        const text=document.createElement('span');const name=document.createElement('strong');name.textContent=employee.username+(employee.display_name?' — '+employee.display_name:'');
+        const status=document.createElement('small');status.textContent=employee.browser_enabled?'Browser notifications enabled':'Needs to enable notifications in their browser';text.append(name,status);
+        const notifyLabel=document.createElement('label');notifyLabel.className='push-access-choice';const notify=document.createElement('input');notify.type='checkbox';notify.className='push-notification-access';notify.value=employee.user_id;notify.checked=Boolean(employee.selected);const notifyText=document.createElement('span');notifyText.textContent='Receive new appointment alerts';notifyLabel.append(notify,notifyText);
+        const manageLabel=document.createElement('label');manageLabel.className='push-access-choice';const manage=document.createElement('input');manage.type='checkbox';manage.className='session-availability-access';manage.value=employee.user_id;manage.checked=accessIds.has(String(employee.user_id));const manageText=document.createElement('span');manageText.textContent='Manage appointment session availability';manageLabel.append(manage,manageText);
+        item.append(text,notifyLabel,manageLabel);list.appendChild(item);
       });
-      message.textContent='Choose the colleagues who should also receive new appointment alerts.';message.className='employee-admin-message';
-    }catch(error){
-      list.textContent='Could not load colleagues.';
-      message.textContent=`Could not load notification recipients: ${error.message||'Check the send-appointment-push Edge Function.'}`;
-      message.className='employee-admin-message error';
-    }finally{saveButton.disabled=false;}
+      message.textContent='Choose alert recipients and colleagues who can manage session availability.';message.className='employee-admin-message';
+    }catch(error){list.textContent='Could not load colleague access settings.';message.textContent='Could not load notification and availability access: '+(error.message||'Check the Supabase permissions and notification function.');message.className='employee-admin-message error';}
+    finally{saveButton.disabled=false;}
   }
   async function savePushRecipients(){
-    const message=$('pushRecipientMessage');
-    const button=$('savePushRecipientsBtn');
+    const message=$('pushRecipientMessage'),button=$('savePushRecipientsBtn');
     if(!currentUser||!isAdmin(currentUser)){message.textContent='Administrator access is required.';message.className='employee-admin-message error';return;}
-    const user_ids=Array.from($('pushRecipientList').querySelectorAll('input[type="checkbox"]:checked')).map(input=>input.value);
-    button.disabled=true;button.textContent='Saving…';message.textContent='Saving notification recipients…';message.className='employee-admin-message';
+    const user_ids=Array.from($('pushRecipientList').querySelectorAll('.push-notification-access:checked')).map(input=>input.value);
+    const availability_user_ids=Array.from($('pushRecipientList').querySelectorAll('.session-availability-access:checked')).map(input=>input.value);
+    button.disabled=true;button.textContent='Saving…';message.textContent='Saving alert and availability access…';message.className='employee-admin-message';
     try{
-      const data=await invokePushFunction('save-recipients',{user_ids});
-      await loadPushRecipients();
-      message.textContent=`Saved. ${data.selected_count} colleague${data.selected_count===1?'':'s'} selected.`;message.className='employee-admin-message success';
-    }catch(error){message.textContent=`Could not save recipients: ${error.message||'Notification settings could not be saved.'}`;message.className='employee-admin-message error';}
-    finally{button.disabled=false;button.textContent='Save employee recipients';}
+      await invokePushFunction('save-recipients',{user_ids});
+      const {data:currentRows,error:readError}=await supabase.from('session_availability_access').select('user_id').eq('can_manage',true);if(readError)throw readError;
+      const currentIds=(currentRows||[]).map(row=>String(row.user_id)),nextIds=new Set(availability_user_ids.map(String));
+      const grants=availability_user_ids.map(user_id=>({user_id,can_manage:true,granted_by:currentUser.id}));
+      if(grants.length){const {error}=await supabase.from('session_availability_access').upsert(grants,{onConflict:'user_id'});if(error)throw error;}
+      const revokeIds=currentIds.filter(id=>!nextIds.has(id));if(revokeIds.length){const {error}=await supabase.from('session_availability_access').delete().in('user_id',revokeIds);if(error)throw error;}
+      await loadPushRecipients();message.textContent='Saved notification recipients and session availability access.';message.className='employee-admin-message success';
+      await loadSessionAvailabilityAccess();
+    }catch(error){message.textContent='Could not save all settings: '+(error.message||'Check the Supabase permissions and notification function.');message.className='employee-admin-message error';}
+    finally{button.disabled=false;button.textContent='Save notification and access settings';}
+  }
+  function updateEmployeeAdminPanelVisibility(){
+    const admin=isAdmin(currentUser),canManage=admin||sessionAvailabilityAccess,panel=$('employeeAdminPanel');panel.style.display=canManage?'block':'none';panel.querySelectorAll('[data-admin-only]').forEach(element=>{element.hidden=!admin;});
+    $('employeeAdminPanelTitle').textContent=admin?'Colleague account management':'Session availability';
+    $('employeeAdminPanelDescription').textContent=admin?'Create login details for your colleagues. Only the administrator can access this section.':'You can manage appointment session availability for the selected date.';
+    $('pushManagementDescription').textContent=admin?'Administrators receive alerts by default. Set appointment alert recipients and session availability access separately. Selected colleagues must enable browser notifications on their own device to receive alerts.':'Session availability access is enabled for your account. Changes apply to the selected date.';
+  }
+  async function loadSessionAvailabilityAccess(){
+    if(!currentUser){sessionAvailabilityAccess=false;return false;}
+    if(isAdmin(currentUser)){sessionAvailabilityAccess=true;updateEmployeeAdminPanelVisibility();renderSessionAvailabilityControls();return true;}
+    const {data,error}=await supabase.from('session_availability_access').select('user_id').eq('user_id',currentUser.id).eq('can_manage',true).maybeSingle();
+    sessionAvailabilityAccess=!error&&Boolean(data);updateEmployeeAdminPanelVisibility();renderSessionAvailabilityControls();return sessionAvailabilityAccess;
   }
   async function loadManagedEmployees(){
     const select=$('employeeToManage');
@@ -1157,7 +1181,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
   }
   function renderSessionAvailabilityControls(){
     const field=$('sessionAvailabilityField'),container=$('sessionAvailabilityControls');if(!field||!container)return;
-    const admin=isAdmin(currentUser);field.hidden=!admin;if(!admin){container.replaceChildren();return;}
+    const canManage=isAdmin(currentUser)||sessionAvailabilityAccess;field.hidden=!canManage;if(!canManage){container.replaceChildren();return;}
     const map=availabilityForDate(selectedDate);const heading=field.querySelector('h4');if(heading)heading.textContent='Session availability for '+prettyDate(selectedDate,{day:'numeric',month:'short',year:'numeric'});
     container.replaceChildren();
     SESSION_SLOTS.forEach(slot=>{const label=document.createElement('label');label.className='session-availability-option';const cb=document.createElement('input');cb.type='checkbox';const booked=appointments.some(a=>a.date===selectedDate&&a.time24===slot.start);cb.checked=map.get(slot.start)!==false&&!booked;cb.disabled=!sessionAvailabilityLoadedDates.has(selectedDate)||booked;cb.title=booked?'Already booked on '+prettyDate(selectedDate,{day:'numeric',month:'short',year:'numeric'}):'Checked means available on this date; uncheck to block this date for everyone';cb.setAttribute('aria-label','Session '+slot.number+(booked?' already booked on selected date':cb.checked?' available on selected date':' unavailable on selected date'));cb.addEventListener('change',()=>saveSessionAvailability(slot,cb));const text=document.createElement('span');text.textContent='Session '+slot.number+' · '+formatTime12(slot.start)+'–'+formatTime12(slot.end);label.append(cb,text);container.appendChild(label);});
@@ -1167,10 +1191,10 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
     const request=(async()=>{const {data,error}=await supabase.from('session_date_availability').select('session_start,is_available').eq('availability_date',date);if(error){sessionAvailabilityByDate.set(date,new Map(SESSION_SLOTS.map(slot=>[slot.start,true])));sessionAvailabilityLoadedDates.delete(date);toast('Could not load availability for '+date+'. Run the date-specific availability SQL setup.');renderSessionAvailabilityControls();if($('date')?.value===date)refreshTimeOptions();return false;}const map=new Map(SESSION_SLOTS.map(slot=>[slot.start,true]));(data||[]).forEach(row=>map.set(String(row.session_start).slice(0,5),row.is_available===true||String(row.is_available).toLowerCase()==='true'));sessionAvailabilityByDate.set(date,map);sessionAvailabilityLoadedDates.add(date);renderSessionAvailabilityControls();if($('date')?.value===date)refreshTimeOptions();return true;})();sessionAvailabilityRequests.set(date,request);try{return await request;}finally{sessionAvailabilityRequests.delete(date);}
   }
   async function saveSessionAvailability(slot,cb){
-    if(!isAdmin(currentUser)||!sessionAvailabilityLoadedDates.has(selectedDate))return;const date=selectedDate,map=availabilityForDate(date),previous=map.get(slot.start)!==false;cb.disabled=true;const {data,error}=await supabase.from('session_date_availability').upsert({availability_date:date,session_start:slot.start,is_available:cb.checked,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'availability_date,session_start'}).select('session_start').maybeSingle();if(error||!data){cb.checked=previous;toast('Could not save this date’s session availability: '+(error?.message||'No row updated. Check the admin role and Supabase policy.'));}else{map.set(slot.start,cb.checked);refreshTimeOptions();toast('Session '+slot.number+(cb.checked?' is available':' is unavailable')+' on '+prettyDate(date,{day:'numeric',month:'short'}));}cb.disabled=false;
+    if(!(isAdmin(currentUser)||sessionAvailabilityAccess)||!sessionAvailabilityLoadedDates.has(selectedDate))return;const date=selectedDate,map=availabilityForDate(date),previous=map.get(slot.start)!==false;cb.disabled=true;const {data,error}=await supabase.from('session_date_availability').upsert({availability_date:date,session_start:slot.start,is_available:cb.checked,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'availability_date,session_start'}).select('session_start').maybeSingle();if(error||!data){cb.checked=previous;toast('Could not save this date’s session availability: '+(error?.message||'No row updated. Check the admin role and Supabase policy.'));}else{map.set(slot.start,cb.checked);refreshTimeOptions();toast('Session '+slot.number+(cb.checked?' is available':' is unavailable')+' on '+prettyDate(date,{day:'numeric',month:'short'}));}cb.disabled=false;
   }
   async function makeAllSessionsAvailable(){
-    if(!isAdmin(currentUser))return;const date=selectedDate,button=$('makeAllSessionsAvailableBtn'),message=$('sessionAvailabilityMessage');button.disabled=true;message.textContent='Enabling all sessions for this date…';const rows=SESSION_SLOTS.map(slot=>({availability_date:date,session_start:slot.start,is_available:true,updated_by:currentUser.id,updated_at:new Date().toISOString()}));const {error}=await supabase.from('session_date_availability').upsert(rows,{onConflict:'availability_date,session_start'});if(error){message.textContent='Could not enable all sessions: '+error.message;}else{sessionAvailabilityByDate.set(date,new Map(SESSION_SLOTS.map(slot=>[slot.start,true])));sessionAvailabilityLoadedDates.add(date);message.textContent='All sessions are available on '+prettyDate(date,{day:'numeric',month:'short',year:'numeric'})+'.';refreshTimeOptions();renderSessionAvailabilityControls();}button.disabled=false;
+    if(!(isAdmin(currentUser)||sessionAvailabilityAccess))return;const date=selectedDate,button=$('makeAllSessionsAvailableBtn'),message=$('sessionAvailabilityMessage');button.disabled=true;message.textContent='Enabling all sessions for this date…';const rows=SESSION_SLOTS.map(slot=>({availability_date:date,session_start:slot.start,is_available:true,updated_by:currentUser.id,updated_at:new Date().toISOString()}));const {error}=await supabase.from('session_date_availability').upsert(rows,{onConflict:'availability_date,session_start'});if(error){message.textContent='Could not enable all sessions: '+error.message;}else{sessionAvailabilityByDate.set(date,new Map(SESSION_SLOTS.map(slot=>[slot.start,true])));sessionAvailabilityLoadedDates.add(date);message.textContent='All sessions are available on '+prettyDate(date,{day:'numeric',month:'short',year:'numeric'})+'.';refreshTimeOptions();renderSessionAvailabilityControls();}button.disabled=false;
   }
   function refreshTimeOptions(){
     const select=$('time');if(!select)return;const selected=select.value,date=$('date').value,map=availabilityForDate(date),dateLoaded=sessionAvailabilityLoadedDates.has(date);select.replaceChildren();const prompt=document.createElement('option');prompt.value='';prompt.textContent='Select a session';select.appendChild(prompt);
@@ -1202,6 +1226,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
     if(sessionAvailabilityChannel)supabase.removeChannel(sessionAvailabilityChannel);
     sessionAvailabilityChannel=supabase.channel('session-availability-live')
       .on('postgres_changes',{event:'*',schema:'public',table:'session_date_availability'},payload=>{const date=payload.new?.availability_date||payload.old?.availability_date;if(date)loadSessionAvailability(date,true);})
+      .on('postgres_changes',{event:'*',schema:'public',table:'session_availability_access'},()=>loadSessionAvailabilityAccess())
       .subscribe();
     realtimeChannel=supabase.channel('appointments-live')
       .on('postgres_changes',{event:'*',schema:'public',table:'appointments'},payload=>{
