@@ -1191,7 +1191,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
       date:row.appointment_date,time:formatSessionLabel(row.appointment_time?String(row.appointment_time).slice(0,5):""),time24:row.appointment_time?String(row.appointment_time).slice(0,5):"",
       sales:row.sales||"",measurer:row.measured_by||"",address:row.address||"",
       requirements:row.requirements||"",mapLocation:row.map_location||"",siteStatus:row.site_status||"",
-      status:(row.appointment_date<iso(new Date())&&['Pending','Confirmed'].includes(row.appointment_status||'Pending'))?'Completed':(row.appointment_status||'Pending'),notes:row.notes||""
+      storedStatus:row.appointment_status||'Pending',status:(row.appointment_date<iso(new Date())&&['Pending','Confirmed'].includes(row.appointment_status||'Pending'))?'Completed':(row.appointment_status||'Pending'),notes:row.notes||""
     }));
     refreshTimeOptions();
     render();
@@ -1692,6 +1692,9 @@ $('prevMonth').onclick=()=>shiftCalendar(-1);
     };
     const wasEditing=Boolean(editingAppointmentId);
     const appointmentIdToSave=editingAppointmentId;
+    const originalAppointment=wasEditing?appointments.find(a=>String(a.id)===String(editingAppointmentId)):null;
+    const wasRescheduling=Boolean(originalAppointment&&payload.appointment_date!==originalAppointment.date);
+    let rescheduledAppointmentId=null;
     if(payload.appointment_date<iso(new Date())&&!wasEditing){toast('Appointments can only be scheduled today or later.');return;}
     if(!payload.client_name||!payload.appointment_date)return;
     const slotAlreadyTaken=appointments.some(a=>a.date===payload.appointment_date&&a.time24===appointmentTime24&&String(a.id)!==String(editingAppointmentId||''));
@@ -1699,10 +1702,20 @@ $('prevMonth').onclick=()=>shiftCalendar(-1);
     const saveButton=$('appointmentForm').querySelector('button[type="submit"]');
     saveButton.disabled=true;saveButton.textContent=wasEditing?'Updating…':'Saving…';
     let result;
-    if(wasEditing){
+    if(wasRescheduling){
+      const targetSlot=sessionForTime(payload.appointment_time);const historyText='Rescheduled to '+payload.appointment_date+(targetSlot?' · Session '+targetSlot.number:'')+'.';const historyNotes=[originalAppointment.notes,historyText].filter(Boolean).join('\n');
+      const markOld=await supabase.from('appointments').update({appointment_status:'Rescheduled',notes:historyNotes,updated_by:currentUser.id}).eq('id',editingAppointmentId).select('id').maybeSingle();
+      if(markOld.error||!markOld.data){result={error:markOld.error||{message:'Could not preserve the original appointment history.'},data:null};}
+      else{
+        const newStatus=payload.appointment_status==='Rescheduled'?'Confirmed':payload.appointment_status;const newPayload={...payload,appointment_status:newStatus,created_by:currentUser.id};
+        result=await supabase.from('appointments').insert(newPayload).select('id,appointment_status').single();
+        if(result.error){const rollback=await supabase.from('appointments').update({appointment_status:originalAppointment.storedStatus||originalAppointment.status||'Pending',notes:originalAppointment.notes||null,updated_by:currentUser.id}).eq('id',editingAppointmentId);if(rollback.error)result.error={...result.error,message:result.error.message+' Original appointment rollback failed: '+rollback.error.message};}
+        else{rescheduledAppointmentId=result.data?.id||null;}
+      }
+    }else if(wasEditing){
       result=await supabase.from('appointments').update(payload).eq('id',editingAppointmentId).select('id,appointment_status').maybeSingle();
     }else{
-      result=await supabase.from('appointments').insert({...payload,created_by:currentUser.id}).select('id').single();
+      result=await supabase.from('appointments').insert({...payload,created_by:currentUser.id}).select('id,appointment_status').single();
     }
     saveButton.disabled=false;saveButton.textContent=wasEditing?'Update appointment':'Save appointment';
     if(result.error){
@@ -1711,11 +1724,11 @@ $('prevMonth').onclick=()=>shiftCalendar(-1);
       else toast(`Could not save: ${result.error.message}`);
       return;
     }
-    if(wasEditing&&(!result.data||result.data.appointment_status!==payload.appointment_status)){
+    if(wasEditing&&!wasRescheduling&&(!result.data||result.data.appointment_status!==payload.appointment_status)){
       await loadAppointments();
       toast(`The database did not confirm the selected status. It returned ${result.data?.appointment_status||'no updated row'}.`);
       return;
-    }    if(!wasEditing&&result.data?.id){
+    }    if((!wasEditing||wasRescheduling)&&result.data?.id){
       void supabase.functions.invoke('send-appointment-push',{body:{action:'notify-appointment',appointment_id:result.data.id}})
         .then(({data,error})=>{if(error||!data?.success)console.warn('Appointment push notification failed:',error||data?.error);})
         .catch(error=>console.warn('Appointment push notification failed:',error));
@@ -1727,11 +1740,17 @@ $('prevMonth').onclick=()=>shiftCalendar(-1);
     const reloaded=await loadAppointments();
     if(wasEditing){
       if(!reloaded){toast('The update was sent, but the schedule could not be reloaded to confirm it.');return;}
-      const current=appointments.find(item=>String(item.id)===String(appointmentIdToSave));
-      const expectedDisplayStatus=payload.appointment_date<iso(new Date())&&['Pending','Confirmed'].includes(payload.appointment_status)?'Completed':payload.appointment_status;
-      if(!current||current.status!==expectedDisplayStatus){toast(`Update could not be confirmed. The reloaded status is ${current?.status||'unavailable'}.`);return;}
+      if(wasRescheduling){
+        const oldHistory=appointments.find(item=>String(item.id)===String(appointmentIdToSave));
+        const newAppointment=appointments.find(item=>String(item.id)===String(rescheduledAppointmentId));
+        if(!oldHistory||oldHistory.status!=='Rescheduled'||!newAppointment||newAppointment.date!==payload.appointment_date||newAppointment.time24!==appointmentTime24){toast('Reschedule could not be confirmed in the reloaded schedule.');return;}
+      }else{
+        const current=appointments.find(item=>String(item.id)===String(appointmentIdToSave));
+        const expectedDisplayStatus=payload.appointment_date<iso(new Date())&&['Pending','Confirmed'].includes(payload.appointment_status)?'Completed':payload.appointment_status;
+        if(!current||current.status!==expectedDisplayStatus){toast('Update could not be confirmed. The reloaded status is '+(current?.status||'unavailable')+'.');return;}
+      }
     }
-    toast(wasEditing?'Appointment updated online.':'Appointment saved online.');
+    toast(wasRescheduling?'Appointment rescheduled. The original date remains in history.':wasEditing?'Appointment updated online.':'Appointment saved online.');
   });
 
   async function init(){
