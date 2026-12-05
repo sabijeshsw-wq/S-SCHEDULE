@@ -636,6 +636,8 @@ form{padding:20px 22px}
   #calendar .day .count{bottom:clamp(5px,1.8vw,9px)!important;font-size:clamp(10px,3vw,12px)!important}
   #calendar .day.appointment-day:not(.past):not(:has(.count))::after{bottom:clamp(7px,2.2vw,10px);width:clamp(5px,1.7vw,7px);height:clamp(5px,1.7vw,7px)}
 }
+
+.session-availability-field[hidden],#sessionAvailabilityField[hidden]{display:none!important}.session-availability-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px}.session-availability-option{display:flex!important;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}.session-availability-option input{width:16px!important;height:16px;margin:0;accent-color:var(--primary)}.session-availability-option span{font-size:12px}
 </style>
 </head>
 <body>
@@ -793,6 +795,7 @@ form{padding:20px 22px}
         <div class="field"><label for="phone">Contact number</label><input id="phone" placeholder="Phone number"></div>
         <div class="field"><label for="date">Appointment date *</label><input id="date" type="date" required></div>
         <div class="field"><label for="time">Appointment session *</label><select id="time" required aria-label="Appointment session"><option value="">Select a session</option></select><small class="time-set-hint">Sessions already booked for this date are unavailable.</small></div>
+        <div class="field full" id="sessionAvailabilityField" hidden><label>Block sessions (admins only — checked means unavailable to everyone)</label><div id="sessionAvailabilityControls" class="session-availability-controls"></div><small>Check a session to make it unavailable to all users. Unchecked sessions can be booked.</small></div>
         <div class="field"><label for="sales">Salesperson</label><input id="sales" placeholder="Salesperson name"></div>
         <div class="field"><label for="measurer">Measured by</label><input id="measurer" placeholder="Assigned measurer"></div>
         <div class="field full"><label for="address">Address</label><input id="address" placeholder="Customer location"></div>
@@ -893,6 +896,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
     if(isAdmin(user)){loadManagedEmployees();loadPushRecipients();}
     updatePushNotificationButton();
     loadAppointments();
+    loadSessionAvailability();
     subscribeToChanges();
   }
   function showLogin(){
@@ -1142,24 +1146,20 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
     return isAdmin(currentUser) ||
       (appointment.date>=todayKey&&String(appointment.createdBy)===String(currentUser?.id));
   }
+  function renderSessionAvailabilityControls(){
+    const field=$('sessionAvailabilityField'),container=$('sessionAvailabilityControls');if(!field||!container)return;const admin=isAdmin(currentUser);field.hidden=!admin;if(!admin){container.replaceChildren();return;}container.replaceChildren();
+    SESSION_SLOTS.forEach(slot=>{const label=document.createElement("label");label.className="session-availability-option";const cb=document.createElement("input");cb.type="checkbox";cb.checked=sessionAvailability.get(slot.start)===false;cb.disabled=!sessionAvailabilityLoaded;cb.setAttribute("aria-label","Make session "+slot.number+" unavailable for everyone");cb.addEventListener("change",()=>saveSessionAvailability(slot,cb));const text=document.createElement("span");text.textContent="Session "+slot.number+" · "+formatTime12(slot.start)+"–"+formatTime12(slot.end);label.append(cb,text);container.appendChild(label);});
+  }
+  async function loadSessionAvailability(){
+    const {data,error}=await supabase.from('session_availability').select('session_start,is_available');if(error){sessionAvailability=new Map(SESSION_SLOTS.map(slot=>[slot.start,true]));sessionAvailabilityLoaded=true;toast('Session availability could not be read; all sessions are shown as available. Check the Supabase setup.');renderSessionAvailabilityControls();refreshTimeOptions();return false;}
+    sessionAvailability=new Map((data||[]).map(row=>[String(row.session_start).slice(0,5),row.is_available===true||String(row.is_available).toLowerCase()==='true']));SESSION_SLOTS.forEach(slot=>{if(!sessionAvailability.has(slot.start))sessionAvailability.set(slot.start,true);});sessionAvailabilityLoaded=true;renderSessionAvailabilityControls();refreshTimeOptions();return true;
+  }
+  async function saveSessionAvailability(slot,cb){
+    if(!isAdmin(currentUser)||!sessionAvailabilityLoaded)return;const previous=sessionAvailability.get(slot.start)===false;cb.disabled=true;const {data,error}=await supabase.from('session_availability').update({is_available:!cb.checked,updated_by:currentUser.id,updated_at:new Date().toISOString()}).eq('session_start',slot.start).select('session_start').maybeSingle();if(error||!data){cb.checked=previous;toast('Could not save session availability: '+(error?.message||'No row updated. Check the admin role and Supabase policy.'));}else{sessionAvailability.set(slot.start,!cb.checked);refreshTimeOptions();toast('Session '+slot.number+(cb.checked?' is unavailable':' is available')+' for all users.');}cb.disabled=false;
+  }
   function refreshTimeOptions(){
-    const select=$('time');
-    if(!select)return;
-    const selected=select.value;
-    const selectedDate=$('date').value;
-    select.replaceChildren();
-    const prompt=document.createElement('option');
-    prompt.value='';prompt.textContent='Select a session';select.appendChild(prompt);
-    SESSION_SLOTS.forEach(slot=>{
-      const option=document.createElement('option');
-      option.value=slot.start;
-      const occupied=Boolean(selectedDate)&&appointments.some(a=>a.date===selectedDate&&a.time24===slot.start&&String(a.id)!==String(editingAppointmentId||''));
-      option.disabled=occupied;
-      option.textContent=`Session ${slot.number} · ${formatTime12(slot.start)}–${formatTime12(slot.end)}${occupied?' — Unavailable':''}`;
-      select.appendChild(option);
-    });
-    const selectedOption=Array.from(select.options).find(option=>option.value===selected);
-    if(selectedOption&&!selectedOption.disabled)select.value=selected;
+    const select=$('time');if(!select)return;const selected=select.value,selectedDate=$('date').value;select.replaceChildren();const prompt=document.createElement('option');prompt.value='';prompt.textContent='Select a session';select.appendChild(prompt);
+    SESSION_SLOTS.forEach(slot=>{const option=document.createElement('option');option.value=slot.start;const occupied=Boolean(selectedDate)&&appointments.some(a=>a.date===selectedDate&&a.time24===slot.start&&String(a.id)!==String(editingAppointmentId||''));const unavailable=sessionAvailability.get(slot.start)===false;option.disabled=occupied||unavailable||!sessionAvailabilityLoaded;option.textContent='Session '+slot.number+' · '+formatTime12(slot.start)+'–'+formatTime12(slot.end)+((occupied||unavailable)?' — Unavailable':'');select.appendChild(option);});const selectedOption=Array.from(select.options).find(option=>option.value===selected);if(selectedOption&&!selectedOption.disabled)select.value=selected;
   }
   async function loadAppointments(){
     $('appointmentList').innerHTML='<div class="empty"><strong>Loading appointments…</strong><span>Connecting to your shared schedule.</span></div>';
@@ -1184,6 +1184,10 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
   }
   function subscribeToChanges(){
     if(realtimeChannel)supabase.removeChannel(realtimeChannel);
+    if(sessionAvailabilityChannel)supabase.removeChannel(sessionAvailabilityChannel);
+    sessionAvailabilityChannel=supabase.channel('session-availability-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'session_availability'},()=>loadSessionAvailability())
+      .subscribe();
     realtimeChannel=supabase.channel('appointments-live')
       .on('postgres_changes',{event:'*',schema:'public',table:'appointments'},payload=>{
         loadAppointments();
@@ -1644,6 +1648,8 @@ $('prevMonth').onclick=()=>shiftCalendar(-1);
   $('appointmentForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const enteredTime=$('time').value;
+    if(!sessionAvailabilityLoaded){toast('Session availability is still loading. Please try again.');return;}
+    if(sessionAvailability.get(enteredTime)===false){toast('That session is unavailable. Choose another session.');refreshTimeOptions();return;}
     if(!SESSION_SLOTS.some(slot=>slot.start===enteredTime)){toast('Select one of the five appointment sessions.');$('time').focus();return;}
 
     const appointmentTime24=enteredTime||null;
