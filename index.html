@@ -637,7 +637,7 @@ form{padding:20px 22px}
   #calendar .day.appointment-day:not(.past):not(:has(.count))::after{bottom:clamp(7px,2.2vw,10px);width:clamp(5px,1.7vw,7px);height:clamp(5px,1.7vw,7px)}
 }
 
-#sessionAvailabilityField[hidden]{display:none!important}.session-availability-management{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.session-availability-management h4{font-size:14px;margin:0 0 5px}.session-availability-management p{font-size:12px;color:var(--muted);margin:0 0 10px}.session-availability-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px}.session-availability-option{display:flex!important;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}.session-availability-option input{width:16px!important;height:16px;margin:0;accent-color:var(--primary)}.session-availability-option span{font-size:12px}
+#sessionAvailabilityField[hidden]{display:none!important}.session-availability-management{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.session-availability-management h4{font-size:14px;margin:0 0 5px}.session-availability-management p{font-size:12px;color:var(--muted);margin:0 0 10px}.session-availability-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.session-availability-actions small{font-size:11px;color:var(--muted)}.session-availability-actions span{font-size:11px;color:var(--muted)}.session-availability-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px}.session-availability-option{display:flex!important;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}.session-availability-option input{width:16px!important;height:16px;margin:0;accent-color:var(--primary)}.session-availability-option span{font-size:12px}
 </style>
 </head>
 <body>
@@ -737,7 +737,7 @@ form{padding:20px 22px}
       <div class="push-recipient-list" id="pushRecipientList"><span class="employee-admin-message">Loading colleagues…</span></div>
       <div class="employee-management-actions" style="margin-top:11px"><button type="button" class="btn primary" id="savePushRecipientsBtn">Save employee recipients</button></div>
       <div class="employee-admin-message" id="pushRecipientMessage" aria-live="polite"></div>
-      <div class="session-availability-management" id="sessionAvailabilityField" hidden><h4>Appointment session availability</h4><p>Checked means available for booking. Uncheck a session to block it for all users. A session already booked on the selected calendar day appears unchecked and disabled for that day.</p><div id="sessionAvailabilityControls" class="session-availability-controls"></div></div>
+      <div class="session-availability-management" id="sessionAvailabilityField" hidden><h4>Appointment session availability</h4><p>Checked means available on this date. Uncheck a session to block it for everyone on this date. A session already booked on the selected date appears unchecked and disabled.</p><div id="sessionAvailabilityControls" class="session-availability-controls"></div><div class="session-availability-actions"><button type="button" class="btn" id="makeAllSessionsAvailableBtn">Make all sessions available for this date</button><small>Only changes availability for the selected date. Existing bookings remain unavailable that day.</small><span id="sessionAvailabilityMessage" aria-live="polite"></span></div></div>
     </div>
   </section>
 
@@ -839,6 +839,10 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
   let savedSession = null;
   let realtimeChannel = null;
   let editingAppointmentId = null;
+  const sessionAvailabilityByDate=new Map();
+  const sessionAvailabilityLoadedDates=new Set();
+  const sessionAvailabilityRequests=new Map();
+  let sessionAvailabilityChannel=null;
   const SESSION_SLOTS=[
     {number:1,start:'08:00',end:'11:00'},
     {number:2,start:'09:30',end:'12:30'},
@@ -1147,20 +1151,30 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
     return isAdmin(currentUser) ||
       (appointment.date>=todayKey&&String(appointment.createdBy)===String(currentUser?.id));
   }
-  function renderSessionAvailabilityControls(){
-    const field=$('sessionAvailabilityField'),container=$('sessionAvailabilityControls');if(!field||!container)return;const admin=isAdmin(currentUser);field.hidden=!admin;if(!admin){container.replaceChildren();return;}container.replaceChildren();
-    SESSION_SLOTS.forEach(slot=>{const label=document.createElement("label");label.className="session-availability-option";const cb=document.createElement("input");cb.type="checkbox";const bookedOnSelectedDate=appointments.some(a=>a.date===selectedDate&&a.time24===slot.start);cb.checked=sessionAvailability.get(slot.start)!==false&&!bookedOnSelectedDate;cb.disabled=!sessionAvailabilityLoaded||bookedOnSelectedDate;cb.title=bookedOnSelectedDate?"Already booked on "+prettyDate(selectedDate,{day:"numeric",month:"short",year:"numeric"}):"Checked means available; uncheck to block for everyone";cb.setAttribute("aria-label","Session "+slot.number+(bookedOnSelectedDate?" already booked on selected date":cb.checked?" available":" unavailable for everyone"));cb.addEventListener("change",()=>saveSessionAvailability(slot,cb));const text=document.createElement("span");text.textContent="Session "+slot.number+" · "+formatTime12(slot.start)+"–"+formatTime12(slot.end);label.append(cb,text);container.appendChild(label);});
+  function availabilityForDate(date){
+    if(!sessionAvailabilityByDate.has(date))sessionAvailabilityByDate.set(date,new Map(SESSION_SLOTS.map(slot=>[slot.start,true])));
+    return sessionAvailabilityByDate.get(date);
   }
-  async function loadSessionAvailability(){
-    const {data,error}=await supabase.from('session_availability').select('session_start,is_available');if(error){sessionAvailability=new Map(SESSION_SLOTS.map(slot=>[slot.start,true]));sessionAvailabilityLoaded=true;toast('Session availability could not be read; all sessions are shown as available. Check the Supabase setup.');renderSessionAvailabilityControls();refreshTimeOptions();return false;}
-    sessionAvailability=new Map((data||[]).map(row=>[String(row.session_start).slice(0,5),row.is_available===true||String(row.is_available).toLowerCase()==='true']));SESSION_SLOTS.forEach(slot=>{if(!sessionAvailability.has(slot.start))sessionAvailability.set(slot.start,true);});sessionAvailabilityLoaded=true;renderSessionAvailabilityControls();refreshTimeOptions();return true;
+  function renderSessionAvailabilityControls(){
+    const field=$('sessionAvailabilityField'),container=$('sessionAvailabilityControls');if(!field||!container)return;
+    const admin=isAdmin(currentUser);field.hidden=!admin;if(!admin){container.replaceChildren();return;}
+    const map=availabilityForDate(selectedDate);const heading=field.querySelector('h4');if(heading)heading.textContent='Session availability for '+prettyDate(selectedDate,{day:'numeric',month:'short',year:'numeric'});
+    container.replaceChildren();
+    SESSION_SLOTS.forEach(slot=>{const label=document.createElement('label');label.className='session-availability-option';const cb=document.createElement('input');cb.type='checkbox';const booked=appointments.some(a=>a.date===selectedDate&&a.time24===slot.start);cb.checked=map.get(slot.start)!==false&&!booked;cb.disabled=!sessionAvailabilityLoadedDates.has(selectedDate)||booked;cb.title=booked?'Already booked on '+prettyDate(selectedDate,{day:'numeric',month:'short',year:'numeric'}):'Checked means available on this date; uncheck to block this date for everyone';cb.setAttribute('aria-label','Session '+slot.number+(booked?' already booked on selected date':cb.checked?' available on selected date':' unavailable on selected date'));cb.addEventListener('change',()=>saveSessionAvailability(slot,cb));const text=document.createElement('span');text.textContent='Session '+slot.number+' · '+formatTime12(slot.start)+'–'+formatTime12(slot.end);label.append(cb,text);container.appendChild(label);});
+  }
+  async function loadSessionAvailability(date=selectedDate,force=false){
+    if(!date)return false;if(!force&&sessionAvailabilityLoadedDates.has(date))return true;if(sessionAvailabilityRequests.has(date))return sessionAvailabilityRequests.get(date);
+    const request=(async()=>{const {data,error}=await supabase.from('session_date_availability').select('session_start,is_available').eq('availability_date',date);if(error){sessionAvailabilityByDate.set(date,new Map(SESSION_SLOTS.map(slot=>[slot.start,true])));sessionAvailabilityLoadedDates.delete(date);toast('Could not load availability for '+date+'. Run the date-specific availability SQL setup.');renderSessionAvailabilityControls();if($('date')?.value===date)refreshTimeOptions();return false;}const map=new Map(SESSION_SLOTS.map(slot=>[slot.start,true]));(data||[]).forEach(row=>map.set(String(row.session_start).slice(0,5),row.is_available===true||String(row.is_available).toLowerCase()==='true'));sessionAvailabilityByDate.set(date,map);sessionAvailabilityLoadedDates.add(date);renderSessionAvailabilityControls();if($('date')?.value===date)refreshTimeOptions();return true;})();sessionAvailabilityRequests.set(date,request);try{return await request;}finally{sessionAvailabilityRequests.delete(date);}
   }
   async function saveSessionAvailability(slot,cb){
-    if(!isAdmin(currentUser)||!sessionAvailabilityLoaded)return;const previous=sessionAvailability.get(slot.start)!==false;cb.disabled=true;const {data,error}=await supabase.from('session_availability').update({is_available:cb.checked,updated_by:currentUser.id,updated_at:new Date().toISOString()}).eq('session_start',slot.start).select('session_start').maybeSingle();if(error||!data){cb.checked=previous;toast('Could not save session availability: '+(error?.message||'No row updated. Check the admin role and Supabase policy.'));}else{sessionAvailability.set(slot.start,cb.checked);refreshTimeOptions();toast('Session '+slot.number+(cb.checked?' is available':' is unavailable')+' for all users.');}cb.disabled=false;
+    if(!isAdmin(currentUser)||!sessionAvailabilityLoadedDates.has(selectedDate))return;const date=selectedDate,map=availabilityForDate(date),previous=map.get(slot.start)!==false;cb.disabled=true;const {data,error}=await supabase.from('session_date_availability').upsert({availability_date:date,session_start:slot.start,is_available:cb.checked,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'availability_date,session_start'}).select('session_start').maybeSingle();if(error||!data){cb.checked=previous;toast('Could not save this date’s session availability: '+(error?.message||'No row updated. Check the admin role and Supabase policy.'));}else{map.set(slot.start,cb.checked);refreshTimeOptions();toast('Session '+slot.number+(cb.checked?' is available':' is unavailable')+' on '+prettyDate(date,{day:'numeric',month:'short'}));}cb.disabled=false;
+  }
+  async function makeAllSessionsAvailable(){
+    if(!isAdmin(currentUser))return;const date=selectedDate,button=$('makeAllSessionsAvailableBtn'),message=$('sessionAvailabilityMessage');button.disabled=true;message.textContent='Enabling all sessions for this date…';const rows=SESSION_SLOTS.map(slot=>({availability_date:date,session_start:slot.start,is_available:true,updated_by:currentUser.id,updated_at:new Date().toISOString()}));const {error}=await supabase.from('session_date_availability').upsert(rows,{onConflict:'availability_date,session_start'});if(error){message.textContent='Could not enable all sessions: '+error.message;}else{sessionAvailabilityByDate.set(date,new Map(SESSION_SLOTS.map(slot=>[slot.start,true])));sessionAvailabilityLoadedDates.add(date);message.textContent='All sessions are available on '+prettyDate(date,{day:'numeric',month:'short',year:'numeric'})+'.';refreshTimeOptions();renderSessionAvailabilityControls();}button.disabled=false;
   }
   function refreshTimeOptions(){
-    const select=$('time');if(!select)return;const selected=select.value,selectedDate=$('date').value;select.replaceChildren();const prompt=document.createElement('option');prompt.value='';prompt.textContent='Select a session';select.appendChild(prompt);
-    SESSION_SLOTS.forEach(slot=>{const option=document.createElement('option');option.value=slot.start;const occupied=Boolean(selectedDate)&&appointments.some(a=>a.date===selectedDate&&a.time24===slot.start&&String(a.id)!==String(editingAppointmentId||''));const unavailable=sessionAvailability.get(slot.start)===false;option.disabled=occupied||unavailable||!sessionAvailabilityLoaded;option.textContent='Session '+slot.number+' · '+formatTime12(slot.start)+'–'+formatTime12(slot.end)+((occupied||unavailable)?' — Unavailable':'');select.appendChild(option);});const selectedOption=Array.from(select.options).find(option=>option.value===selected);if(selectedOption&&(!selectedOption.disabled||editingAppointmentId))select.value=selected;
+    const select=$('time');if(!select)return;const selected=select.value,date=$('date').value,map=availabilityForDate(date),dateLoaded=sessionAvailabilityLoadedDates.has(date);select.replaceChildren();const prompt=document.createElement('option');prompt.value='';prompt.textContent='Select a session';select.appendChild(prompt);
+    SESSION_SLOTS.forEach(slot=>{const option=document.createElement('option');option.value=slot.start;const occupied=Boolean(date)&&appointments.some(a=>a.date===date&&a.time24===slot.start&&String(a.id)!==String(editingAppointmentId||''));const unavailable=map.get(slot.start)===false;option.disabled=occupied||unavailable||!dateLoaded;option.textContent='Session '+slot.number+' · '+formatTime12(slot.start)+'–'+formatTime12(slot.end)+((occupied||unavailable)?' — Unavailable':'');select.appendChild(option);});const selectedOption=Array.from(select.options).find(option=>option.value===selected);if(selectedOption&&(!selectedOption.disabled||editingAppointmentId))select.value=selected;
   }
   async function loadAppointments(){
     $('appointmentList').innerHTML='<div class="empty"><strong>Loading appointments…</strong><span>Connecting to your shared schedule.</span></div>';
@@ -1187,7 +1201,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
     if(realtimeChannel)supabase.removeChannel(realtimeChannel);
     if(sessionAvailabilityChannel)supabase.removeChannel(sessionAvailabilityChannel);
     sessionAvailabilityChannel=supabase.channel('session-availability-live')
-      .on('postgres_changes',{event:'*',schema:'public',table:'session_availability'},()=>loadSessionAvailability())
+      .on('postgres_changes',{event:'*',schema:'public',table:'session_date_availability'},payload=>{const date=payload.new?.availability_date||payload.old?.availability_date;if(date)loadSessionAvailability(date,true);})
       .subscribe();
     realtimeChannel=supabase.channel('appointments-live')
       .on('postgres_changes',{event:'*',schema:'public',table:'appointments'},payload=>{
@@ -1238,6 +1252,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
       cal.appendChild(cell);
     }
     renderDay();
+    if(!sessionAvailabilityLoadedDates.has(selectedDate))loadSessionAvailability(selectedDate);
     renderSessionAvailabilityControls();
   }
   function renderDay(){
@@ -1319,6 +1334,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
       $('sales').value=currentDisplayName();$('time').value='';
     }
     $('modalBackdrop').classList.add('open');$('client').focus();
+    loadSessionAvailability($('date').value).then(refreshTimeOptions);
   }
   function closeModal(){$('modalBackdrop').classList.remove('open');editingAppointmentId=null;}
   function toast(msg,duration=2800){
@@ -1554,6 +1570,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
 
   $('refreshEmployeeListBtn').onclick=loadManagedEmployees;
   $('savePushRecipientsBtn').onclick=savePushRecipients;
+  $('makeAllSessionsAvailableBtn').onclick=makeAllSessionsAvailable;
   $('resetEmployeePinBtn').onclick=async()=>{
     const message=$('employeeManagementMessage');
     const username=$('employeeToManage').value;
@@ -1635,7 +1652,7 @@ $('prevMonth').onclick=()=>shiftCalendar(-1);
     const deleteButton=e.target.closest('[data-delete-appt]');
     if(deleteButton)deleteAppointment(deleteButton.getAttribute('data-delete-appt'));
   });
-  $('date').addEventListener('change',refreshTimeOptions);
+  $('date').addEventListener('change',()=>{const date=$('date').value;refreshTimeOptions();loadSessionAvailability(date,true);});
     $('globalAddAppointment').onclick=()=>{
     if(selectedDate<iso(new Date())){
       const now=new Date();
@@ -1650,8 +1667,10 @@ $('prevMonth').onclick=()=>shiftCalendar(-1);
   $('appointmentForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const enteredTime=$('time').value;
-    if(!sessionAvailabilityLoaded){toast('Session availability is still loading. Please try again.');return;}
-    if(sessionAvailability.get(enteredTime)===false){toast('That session is unavailable. Choose another session.');refreshTimeOptions();return;}
+    const bookingDate=$('date').value;
+    if(!sessionAvailabilityLoadedDates.has(bookingDate)){await loadSessionAvailability(bookingDate,true);refreshTimeOptions();}
+    if(!sessionAvailabilityLoadedDates.has(bookingDate)){toast('Could not verify session availability for this date. Please try again.');return;}
+    if(availabilityForDate(bookingDate).get(enteredTime)===false){toast('That session is unavailable on this date. Choose another session.');refreshTimeOptions();return;}
     if(!SESSION_SLOTS.some(slot=>slot.start===enteredTime)){toast('Select one of the five appointment sessions.');$('time').focus();return;}
 
     const appointmentTime24=enteredTime||null;
