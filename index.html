@@ -790,6 +790,43 @@ body{color:#f5f1e8;background:radial-gradient(ellipse at 12% 0%,#393326 0,transp
 }
 
 
+@media screen {
+ html.modal-open, html.modal-open body { overflow: hidden !important; height: 100%; }
+ .modal-backdrop.open { position: fixed !important; inset: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important; touch-action: none; }
+ .modal { width: min(570px, 100%); height: min(760px, calc(100vh - 24px)); height: min(760px, calc(100dvh - 24px)); max-height: calc(100vh - 24px) !important; max-height: calc(100dvh - 24px) !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; margin: 0 !important; }
+ .modal-head { flex: 0 0 auto; }
+ #appointmentForm { flex: 1 1 auto; min-height: 0; margin: 0; overflow-y: auto !important; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #74613c #20231f; }
+ #appointmentForm::-webkit-scrollbar { width: 12px; }
+ #appointmentForm::-webkit-scrollbar-track { background: #20231f; border-radius: 0 0 18px 0; }
+ #appointmentForm::-webkit-scrollbar-thumb { background: #74613c; border: 3px solid #20231f; border-radius: 999px; }
+ #appointmentForm::-webkit-scrollbar-thumb:hover { background: #a8874e; }
+}
+@media screen {
+ .brand-credit { display:flex; align-items:center; gap:7px; margin-top:5px !important; color:#aaa99d !important; font-size:9px !important; font-weight:700; letter-spacing:1.05px; line-height:1.35; }
+ .brand-credit strong { display:inline-block; color:#e5c47e; font-size:11px; font-weight:800; letter-spacing:1.8px; text-shadow:0 0 14px rgba(208,175,112,.24); }
+ .brand-credit i { color:#70664e; font-style:normal; }
+ .brand-credit .brand-purpose { color:#aaa99d; font-size:10px; font-weight:500; letter-spacing:.1px; }
+ @media(max-width:520px) { .brand-credit { flex-wrap:wrap; gap:5px; } .brand-credit .brand-purpose { flex-basis:100%; } }
+}
+@media screen and (max-width: 650px) {
+  .topbar { display:flex !important; flex-wrap:wrap; align-items:center !important; gap:12px !important; }
+  .topbar > .brand { flex:1 1 100%; min-width:0; align-items:center; }
+  .topbar > .brand > div:last-child { min-width:0; }
+  .topbar > .brand h1 { white-space:normal !important; line-height:1.2; }
+  .topbar > .brand .brand-credit { flex-wrap:nowrap; white-space:normal; }
+  .top-actions { display:flex !important; flex:1 1 100%; width:100%; min-width:0; justify-content:flex-end; flex-wrap:wrap; margin:0 !important; }
+  .top-actions .user-chip { display:flex !important; flex:1 1 auto; min-width:0; max-width:none; width:auto; margin:0 auto 0 0; }
+  .top-actions .user-chip > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .top-actions #pushNotificationsBtn { flex:0 1 auto; min-width:0; max-width:55%; white-space:normal; }
+  .top-actions #signOutBtn { flex:0 0 auto; white-space:nowrap; }
+}
+@media screen and (max-width: 380px) {
+  .topbar > .brand h1 { font-size:15px !important; }
+  .topbar > .brand .brand-credit { font-size:8px !important; }
+  .top-actions { gap:5px; }
+  .top-actions #pushNotificationsBtn { max-width:43%; font-size:9px; padding:6px; }
+  .top-actions #signOutBtn { font-size:10px; padding:7px 8px; }
+}
 </style>
 </head>
 <body>
@@ -797,7 +834,7 @@ body{color:#f5f1e8;background:radial-gradient(ellipse at 12% 0%,#393326 0,transp
   <section class="auth-card">
     <div class="brand" style="margin-bottom:22px">
       <div class="logo">L</div>
-      <div><h1>Appointment Schedule</h1><p>by LAIQ</p></div>
+      <div><h1>Appointment Schedule</h1><p class="brand-credit"><span>POWERED BY</span><strong>LAIQ</strong></p></div>
     </div>
     <h2 class="welcome-title">Welcome</h2>
     <p class="welcome-subtitle">Choose how you’d like to access your schedule.</p>
@@ -817,7 +854,7 @@ body{color:#f5f1e8;background:radial-gradient(ellipse at 12% 0%,#393326 0,transp
   <section class="auth-card">
     <div class="brand" style="margin-bottom:22px">
       <div class="logo">L</div>
-      <div><h1>Appointment Schedule</h1><p>by LAIQ · Secure appointment workspace</p></div>
+      <div><h1>Appointment Schedule</h1><p class="brand-credit"><span>POWERED BY</span><strong>LAIQ</strong><i aria-hidden="true">·</i><span class="brand-purpose">Secure appointment workspace</span></p></div>
     </div>
     <button class="back-choice" id="backToChoices" type="button">← Back to login options</button>
     <div class="config-warning" id="configWarning" style="display:none">
@@ -842,7 +879,7 @@ body{color:#f5f1e8;background:radial-gradient(ellipse at 12% 0%,#393326 0,transp
   <header class="topbar">
     <div class="brand">
       <div class="logo">L</div>
-      <div><h1>Appointment Schedule</h1><p>by LAIQ</p></div>
+      <div><h1>Appointment Schedule</h1><p class="brand-credit"><span>POWERED BY</span><strong>LAIQ</strong></p></div>
     </div>
     <div class="top-actions">
       <div class="user-chip"><span class="avatar" id="userAvatar">U</span><span id="userEmail">Signed in</span></div>
@@ -1948,4 +1985,3 @@ $('prevMonth').onclick=()=>shiftCalendar(-1);
 </script>
 </body>
 </html>
-
