@@ -827,6 +827,16 @@ body{color:#f5f1e8;background:radial-gradient(ellipse at 12% 0%,#393326 0,transp
   .top-actions #pushNotificationsBtn { max-width:43%; font-size:9px; padding:6px; }
   .top-actions #signOutBtn { font-size:10px; padding:7px 8px; }
 }
+
+/* Dark appointment detail panel */
+@media screen {
+  .side.panel{background:linear-gradient(145deg,#20241f,#181c18)!important;border-color:#3b4035!important}
+  .side .empty{background:radial-gradient(ellipse at 10% 0%,rgba(174,145,88,.08),transparent 58%),linear-gradient(145deg,#252a23,#1b201b)!important;border:1px solid #474c3d!important;color:#c6c4b5!important;box-shadow:inset 0 1px 0 rgba(242,222,174,.07),0 8px 20px rgba(0,0,0,.18)!important}
+  .side .empty strong{color:#f0e7d2!important}
+  .side .empty span{color:#c6c4b5!important}
+  .side .empty .empty-icon{color:#d2b679!important}
+  .side #selectedSub:empty{display:none}
+}
 </style>
 </head>
 <body>
@@ -1474,7 +1484,7 @@ const ONEDRIVE_MASTER_FOLDER_URL = "https://netorg18467752-my.sharepoint.com/:f:
     const todayKey=iso(new Date());
     const isPastDate=selectedDate<todayKey;
     $('selectedSub').textContent=isPastDate
-      ? 'Past appointment log — completed by default; the appointment creator or an administrator can edit details and status'
+      ? ''
       : 'Appointments scheduled for this date';
     const items=appointments.filter(a=>a.date===selectedDate).sort((a,b)=>(a.time24||'').localeCompare(b.time24||''));
     $('dayTotal').textContent=`${items.length} ${items.length===1?'appointment':'total'}`;
